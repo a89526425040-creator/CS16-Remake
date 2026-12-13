@@ -28,6 +28,34 @@ jobs:
           7z x "$archive" -oassets/hands -y
           echo "=== Extracted hand model files ==="
           find assets/hands -type f | sort
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path("assets/hands")
+          textures = {p.name.lower(): p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".bmp", ".png", ".jpg", ".jpeg", ".tga"}}
+          if not textures:
+              raise SystemExit("No hand textures found in extracted archive")
+          for mtl in root.rglob("*.mtl"):
+              fixed = []
+              for line in mtl.read_text(errors="replace").splitlines():
+                  stripped = line.strip()
+                  if stripped.lower().startswith("map_kd "):
+                      old_path = stripped.split(None, 1)[1].strip().strip('"').replace("\\", "/")
+                      name = os.path.basename(old_path).lower()
+                      if name not in textures:
+                          raise SystemExit(f"Texture referenced by {mtl} not found: {old_path}")
+                      relative = os.path.relpath(textures[name], mtl.parent).replace(os.sep, "/")
+                      line = "map_Kd " + relative
+                  fixed.append(line)
+              mtl.write_text("\n".join(fixed) + "\n")
+              print(f"Fixed local texture paths in {mtl}")
+          obj = root / "renceobj" / "rence.obj"
+          bmp = root / "renceobj" / "v_model_base_arms_color_00_00_00.bmp"
+          if not obj.is_file() or not bmp.is_file():
+              raise SystemExit("Expected rence.obj and its arm color BMP were not extracted")
+          PY
+          echo "=== Corrected OBJ material texture references ==="
+          grep -R -n "map_Kd" assets/hands --include='*.mtl' || true
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
