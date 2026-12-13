@@ -132,37 +132,56 @@ func _load_hands() -> void:
 	var candidates: Array[String] = []
 	_collect_hand_models("res://assets/hands", candidates)
 	if candidates.is_empty():
-		push_warning("CS:GO hands: no compatible .glb/.gltf/.fbx/.obj model found in res://assets/hands")
+		push_warning("No first-person hand model found in res://assets/hands")
 		return
 
-	# Prefer an explicitly named first-person arms/hands model.
 	candidates.sort()
 	var selected := candidates[0]
 	for path in candidates:
 		var lower := path.to_lower()
-		if lower.contains("arms") or lower.contains("hands") or lower.contains("hand"):
+		if lower.contains("arms") or lower.contains("hands") or lower.contains("hand") or lower.ends_with("rence.obj"):
 			selected = path
 			break
-
-	var packed := load(selected) as PackedScene
-	if packed == null:
-		push_warning("Could not load first-person hands model: " + selected)
-		return
-
-	var hands := packed.instantiate() as Node3D
-	if hands == null:
-		push_warning("First-person hands model root is not Node3D: " + selected)
-		return
 
 	var hands_anchor := Node3D.new()
 	hands_anchor.name = "FirstPersonHands"
 	hands_anchor.position = Vector3(0.0, -0.34, -0.58)
 	hands_anchor.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	hands_anchor.scale = Vector3.ONE
 	camera.add_child(hands_anchor)
-	hands_anchor.add_child(hands)
-	print("Loaded first-person hands: ", selected)
 
+	# OBJ imports as a Mesh resource, not a PackedScene.
+	if selected.get_extension().to_lower() == "obj":
+		var imported_mesh := load(selected) as Mesh
+		if imported_mesh == null:
+			push_warning("Could not import OBJ hands mesh: " + selected)
+			hands_anchor.queue_free()
+			return
+		var mesh_instance := MeshInstance3D.new()
+		mesh_instance.name = "HandsMesh"
+		mesh_instance.mesh = imported_mesh
+		var texture_path := "res://assets/hands/renceobj/v_model_base_arms_color_00_00_00.bmp"
+		if ResourceLoader.exists(texture_path):
+			var hand_material := StandardMaterial3D.new()
+			hand_material.albedo_texture = load(texture_path) as Texture2D
+			hand_material.metallic = 0.0
+			hand_material.roughness = 0.85
+			mesh_instance.material_override = hand_material
+		hands_anchor.add_child(mesh_instance)
+		print("Loaded OBJ first-person hands: ", selected)
+		return
+
+	var packed := load(selected) as PackedScene
+	if packed == null:
+		push_warning("Could not load first-person hands scene: " + selected)
+		hands_anchor.queue_free()
+		return
+	var hands := packed.instantiate() as Node3D
+	if hands == null:
+		push_warning("First-person hands model root is not Node3D: " + selected)
+		hands_anchor.queue_free()
+		return
+	hands_anchor.add_child(hands)
+	print("Loaded first-person hands scene: ", selected)
 
 func _collect_hand_models(directory: String, result: Array[String]) -> void:
 	var dir := DirAccess.open(directory)
