@@ -38,6 +38,8 @@ func _ready() -> void:
 	weapon_anchor.position = Vector3(0.48, -0.40, -0.82)
 	camera.add_child(weapon_anchor)
 	_load_weapon()
+	_load_hands()
+
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -124,3 +126,58 @@ func _ensure_action(action_name: String, key_code: Key) -> void:
 	var key_event := InputEventKey.new()
 	key_event.physical_keycode = key_code
 	InputMap.action_add_event(action_name, key_event)
+
+
+func _load_hands() -> void:
+	var candidates: Array[String] = []
+	_collect_hand_models("res://assets/hands", candidates)
+	if candidates.is_empty():
+		push_warning("CS:GO hands: no compatible .glb/.gltf/.fbx/.obj model found in res://assets/hands")
+		return
+
+	# Prefer an explicitly named first-person arms/hands model.
+	candidates.sort()
+	var selected := candidates[0]
+	for path in candidates:
+		var lower := path.to_lower()
+		if lower.contains("arms") or lower.contains("hands") or lower.contains("hand"):
+			selected = path
+			break
+
+	var packed := load(selected) as PackedScene
+	if packed == null:
+		push_warning("Could not load first-person hands model: " + selected)
+		return
+
+	var hands := packed.instantiate() as Node3D
+	if hands == null:
+		push_warning("First-person hands model root is not Node3D: " + selected)
+		return
+
+	var hands_anchor := Node3D.new()
+	hands_anchor.name = "FirstPersonHands"
+	hands_anchor.position = Vector3(0.0, -0.34, -0.58)
+	hands_anchor.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	hands_anchor.scale = Vector3.ONE
+	camera.add_child(hands_anchor)
+	hands_anchor.add_child(hands)
+	print("Loaded first-person hands: ", selected)
+
+
+func _collect_hand_models(directory: String, result: Array[String]) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if entry != "." and entry != "..":
+			var path := directory.path_join(entry)
+			if dir.current_is_dir():
+				_collect_hand_models(path, result)
+			else:
+				var ext := entry.get_extension().to_lower()
+				if ext in ["glb", "gltf", "fbx", "obj"]:
+					result.append(path)
+		entry = dir.get_next()
+	dir.list_dir_end()
