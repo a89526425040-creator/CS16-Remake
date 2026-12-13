@@ -132,7 +132,7 @@ func _load_hands() -> void:
 	var candidates: Array[String] = []
 	_collect_hand_models("res://assets/hands", candidates)
 	if candidates.is_empty():
-		push_warning("No first-person hand model found in res://assets/hands")
+		push_error("HANDS_RUNTIME_FAIL: No first-person hand model found in res://assets/hands")
 		return
 
 	candidates.sort()
@@ -151,14 +151,14 @@ func _load_hands() -> void:
 
 	var hands_anchor := Node3D.new()
 	hands_anchor.name = "FirstPersonHands"
-	hands_anchor.position = Vector3(0.0, -0.28, -0.68)
+	hands_anchor.position = Vector3(0.0, -0.38, -0.92)
 	hands_anchor.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 	camera.add_child(hands_anchor)
 
 	if selected.get_extension().to_lower() == "obj":
 		var imported_mesh := load(selected) as Mesh
 		if imported_mesh == null:
-			push_warning("Could not import OBJ hands mesh: " + selected)
+			push_error("HANDS_RUNTIME_FAIL: Could not import OBJ hands mesh: " + selected)
 			hands_anchor.queue_free()
 			return
 
@@ -168,7 +168,7 @@ func _load_hands() -> void:
 		var bounds := imported_mesh.get_aabb()
 		var largest_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
 		if largest_dimension > 0.001:
-			var fit_scale := 0.78 / largest_dimension
+			var fit_scale := 1.05 / largest_dimension
 			mesh_instance.scale = Vector3.ONE * fit_scale
 			mesh_instance.position = -bounds.get_center() * fit_scale
 		var hand_material := StandardMaterial3D.new()
@@ -182,7 +182,7 @@ func _load_hands() -> void:
 		hand_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mesh_instance.material_override = hand_material
 		hands_anchor.add_child(mesh_instance)
-		print("Loaded and fitted first-person hands: ", selected, " bounds=", bounds)
+		print("HANDS_RUNTIME_OK path=", selected, " bounds=", bounds, " scale=", mesh_instance.scale, " anchor=", hands_anchor.position)
 		return
 
 	var packed := load(selected) as PackedScene
