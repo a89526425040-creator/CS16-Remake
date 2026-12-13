@@ -17,6 +17,17 @@ jobs:
           unzip -j ak-47-neon-revolution.zip 'source/*.glb' -d assets/weapons
           mv assets/weapons/ak47__cu_ak47_anarchy__skin_3d.glb assets/weapons/ak47_anarchy.glb
           test -s assets/weapons/ak47_anarchy.glb
+      - name: Extract CS-GO hands archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir -p assets/hands
+          unzip -o hand-cs-go.zip -d /tmp/hand-cs-go
+          archive=$(find /tmp/hand-cs-go/source -type f -name '*.rar*' | head -n 1)
+          test -n "$archive"
+          7z x "$archive" -oassets/hands -y
+          echo "=== Extracted hand model files ==="
+          find assets/hands -type f | sort
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
