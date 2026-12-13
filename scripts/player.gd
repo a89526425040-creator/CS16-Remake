@@ -224,7 +224,7 @@ func _add_arm_segment(label: String, from_point: Vector3, to_point: Vector3, rad
 	segment.mesh = capsule
 	segment.material_override = material
 	segment.position = (from_point + to_point) * 0.5
-	segment.basis = Basis(Vector3.UP, (to_point - from_point).normalized())
+	segment.basis = Basis(Quaternion(Vector3.UP, (to_point - from_point).normalized()))
 	segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(segment)
 
