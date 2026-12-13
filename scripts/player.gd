@@ -39,7 +39,6 @@ func _ready() -> void:
 	camera.add_child(weapon_anchor)
 	_load_weapon()
 	_load_hands()
-	_create_fallback_hands()
 
 
 	var layer := CanvasLayer.new()
@@ -199,47 +198,6 @@ func _load_hands() -> void:
 	hands_anchor.add_child(hands)
 	print("Loaded first-person hands scene: ", selected)
 
-
-func _create_fallback_hands() -> void:
-	# Visible first-person forearms/hands even if the imported OBJ is malformed.
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.72, 0.48, 0.34)
-	skin.roughness = 0.92
-	var sleeve := StandardMaterial3D.new()
-	sleeve.albedo_color = Color(0.12, 0.16, 0.12)
-	sleeve.roughness = 1.0
-	_add_arm_segment("LeftSleeve", Vector3(-0.43, -0.24, -0.30), Vector3(-0.23, -0.40, -0.62), 0.115, sleeve)
-	_add_arm_segment("RightSleeve", Vector3(0.55, -0.22, -0.30), Vector3(0.43, -0.39, -0.61), 0.115, sleeve)
-	_add_arm_segment("LeftForearm", Vector3(-0.23, -0.40, -0.62), Vector3(-0.10, -0.48, -0.88), 0.078, skin)
-	_add_arm_segment("RightForearm", Vector3(0.43, -0.39, -0.61), Vector3(0.34, -0.47, -0.86), 0.078, skin)
-	_add_hand_palm("LeftHand", Vector3(-0.10, -0.48, -0.88), skin)
-	_add_hand_palm("RightHand", Vector3(0.34, -0.47, -0.86), skin)
-
-func _add_arm_segment(label: String, from_point: Vector3, to_point: Vector3, radius: float, material: Material) -> void:
-	var segment := MeshInstance3D.new()
-	segment.name = label
-	var capsule := CapsuleMesh.new()
-	capsule.radius = radius
-	capsule.height = from_point.distance_to(to_point) + radius * 2.0
-	segment.mesh = capsule
-	segment.material_override = material
-	segment.position = (from_point + to_point) * 0.5
-	segment.basis = Basis(Quaternion(Vector3.UP, (to_point - from_point).normalized()))
-	segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	camera.add_child(segment)
-
-func _add_hand_palm(label: String, hand_position: Vector3, material: Material) -> void:
-	var palm := MeshInstance3D.new()
-	palm.name = label
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.095
-	sphere.height = 0.16
-	palm.mesh = sphere
-	palm.material_override = material
-	palm.position = hand_position
-	palm.scale = Vector3(1.0, 0.78, 1.25)
-	palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	camera.add_child(palm)
 
 func _collect_hand_models(directory: String, result: Array[String]) -> void:
 	var dir := DirAccess.open(directory)
