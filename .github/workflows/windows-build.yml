@@ -11,11 +11,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Extract AK-47 model
+        run: |
+          mkdir -p assets/weapons
+          unzip -j ak-47-neon-revolution.zip 'source/*.glb' -d assets/weapons
+          mv assets/weapons/ak47__cu_ak47_anarchy__skin_3d.glb assets/weapons/ak47_anarchy.glb
+          test -s assets/weapons/ak47_anarchy.glb
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.4.1
           use-dotnet: false
+          include-templates: true
       - name: Import project
         run: godot --headless --editor --path . --quit
       - name: Export Windows
