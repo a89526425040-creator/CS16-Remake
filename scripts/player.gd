@@ -136,38 +136,53 @@ func _load_hands() -> void:
 		return
 
 	candidates.sort()
-	var selected := candidates[0]
+	var selected := ""
 	for path in candidates:
-		var lower := path.to_lower()
-		if lower.contains("arms") or lower.contains("hands") or lower.contains("hand") or lower.ends_with("rence.obj"):
+		if path.to_lower().ends_with("rence.obj"):
 			selected = path
 			break
+	if selected.is_empty():
+		for path in candidates:
+			if path.to_lower().contains("arm") or path.to_lower().contains("hand"):
+				selected = path
+				break
+	if selected.is_empty():
+		selected = candidates[0]
 
 	var hands_anchor := Node3D.new()
 	hands_anchor.name = "FirstPersonHands"
-	hands_anchor.position = Vector3(0.0, -0.34, -0.58)
+	hands_anchor.position = Vector3(0.0, -0.28, -0.68)
 	hands_anchor.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 	camera.add_child(hands_anchor)
 
-	# OBJ imports as a Mesh resource, not a PackedScene.
 	if selected.get_extension().to_lower() == "obj":
 		var imported_mesh := load(selected) as Mesh
 		if imported_mesh == null:
 			push_warning("Could not import OBJ hands mesh: " + selected)
 			hands_anchor.queue_free()
 			return
+
 		var mesh_instance := MeshInstance3D.new()
 		mesh_instance.name = "HandsMesh"
 		mesh_instance.mesh = imported_mesh
+		var bounds := imported_mesh.get_aabb()
+		var largest_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+		if largest_dimension > 0.001:
+			var fit_scale := 0.78 / largest_dimension
+			mesh_instance.scale = Vector3.ONE * fit_scale
+			mesh_instance.position = -bounds.get_center() * fit_scale
+		var hand_material := StandardMaterial3D.new()
 		var texture_path := "res://assets/hands/renceobj/v_model_base_arms_color_00_00_00.bmp"
 		if ResourceLoader.exists(texture_path):
-			var hand_material := StandardMaterial3D.new()
 			hand_material.albedo_texture = load(texture_path) as Texture2D
-			hand_material.metallic = 0.0
-			hand_material.roughness = 0.85
-			mesh_instance.material_override = hand_material
+		else:
+			hand_material.albedo_color = Color(0.78, 0.57, 0.43)
+		hand_material.metallic = 0.0
+		hand_material.roughness = 0.85
+		hand_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh_instance.material_override = hand_material
 		hands_anchor.add_child(mesh_instance)
-		print("Loaded OBJ first-person hands: ", selected)
+		print("Loaded and fitted first-person hands: ", selected, " bounds=", bounds)
 		return
 
 	var packed := load(selected) as PackedScene
