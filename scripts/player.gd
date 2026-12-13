@@ -35,7 +35,7 @@ func _ready() -> void:
 	add_child(camera)
 
 	weapon_anchor = Node3D.new()
-	weapon_anchor.position = Vector3(0.42, -0.34, -0.72)
+	weapon_anchor.position = Vector3(0.48, -0.40, -0.82)
 	camera.add_child(weapon_anchor)
 	_load_weapon()
 
@@ -51,7 +51,7 @@ func _load_weapon() -> void:
 	if ResourceLoader.exists(WEAPON_PATH):
 		var scene: PackedScene = load(WEAPON_PATH)
 		var model := scene.instantiate()
-		model.scale = Vector3.ONE * 0.65
+		model.scale = Vector3.ONE * 1.0
 		model.rotation_degrees = Vector3(0, 180, 0)
 		weapon_anchor.add_child(model)
 	else:
