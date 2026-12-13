@@ -51,7 +51,7 @@ func _load_weapon() -> void:
 	if ResourceLoader.exists(WEAPON_PATH):
 		var scene: PackedScene = load(WEAPON_PATH)
 		var model := scene.instantiate()
-		model.scale = Vector3.ONE * 0.22
+		model.scale = Vector3.ONE * 0.38
 		model.rotation_degrees = Vector3(0, 180, 0)
 		weapon_anchor.add_child(model)
 	else:
