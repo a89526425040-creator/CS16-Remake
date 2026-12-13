@@ -14,6 +14,13 @@ var fire_cooldown := 0.0
 var hud: Label
 
 func _ready() -> void:
+	add_to_group("player")
+	_ensure_action("move_forward", KEY_W)
+	_ensure_action("move_back", KEY_S)
+	_ensure_action("move_left", KEY_A)
+	_ensure_action("move_right", KEY_D)
+	_ensure_action("jump", KEY_SPACE)
+	_ensure_action("reload", KEY_R)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var capsule := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -110,3 +117,10 @@ func _reload() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(hud):
 		hud.text = "HP: %d     AK-47: %d / %d     |     WASD: move  SPACE: jump  R: reload" % [health, ammo, reserve_ammo]
+
+func _ensure_action(action_name: String, key_code: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var key_event := InputEventKey.new()
+	key_event.physical_keycode = key_code
+	InputMap.action_add_event(action_name, key_event)
