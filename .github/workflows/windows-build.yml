@@ -71,6 +71,16 @@ jobs:
             echo "Godot script validation failed"
             exit 1
           fi
+      - name: Run game startup and verify real hands load
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-runtime.log
+          if ! grep -q "HANDS_RUNTIME_OK" /tmp/godot-runtime.log; then
+            echo "First-person OBJ hands did not load at runtime"
+            grep -E "HANDS_RUNTIME_FAIL|WARNING|ERROR|hands|rence" /tmp/godot-runtime.log || true
+            exit 1
+          fi
       - name: Export Windows
         shell: bash
         run: |
